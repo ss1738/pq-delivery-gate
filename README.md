@@ -1,6 +1,6 @@
 # pq-delivery-gate
 
-Run before a gateway config change ships: it replays real client hellos against the old and new nginx or HAProxy config and fails if any client loses post-quantum key exchange or gets cut off, with no network access needed.
+A reproducible compatibility and regression harness for post-quantum hybrid TLS on nginx and HAProxy. It replays real client hellos against the old and new config and shows whether a change makes any client lose hybrid key exchange or get cut off. It does not claim a config is secure. It runs offline, so you can use it as a pre-change gate.
 
 ```
 client                   old                new                verdict
@@ -36,7 +36,7 @@ chrome                   X25519MLKEM768     x25519             LOST PQ
 openssl-3.6              X25519MLKEM768     x25519             LOST PQ
 ```
 
-**Tested on 70 public configs from GitHub.** 28 start as a lone file in the offline image; the rest need includes, certificates, upstream names or modules that a single file doesn't have. On those 28, my hybrid-removing edit was caught every time a client had post-quantum protection to lose (24 of 24), and the other 4 had none to lose. Images with an older OpenSSL cannot offer hybrid at all (nginx 1.25 and 1.27 ship OpenSSL 3.0), and the gate shows that as "never PQ".
+Gateway images with an older OpenSSL cannot offer hybrid at all (the nginx 1.25 and 1.27 images ship OpenSSL 3.0), and the gate shows that as "never PQ".
 
 Run it with no arguments to see the three bundled demos. Exit status is 1 when a client regresses, and the old and new packet captures for each regressed client land in `results/`.
 
@@ -44,4 +44,10 @@ It catches silent origin-leg and config-pinning regressions (nginx default-serve
 
 Configs must be named `*.nginx.conf` or `*.haproxy.cfg`. `--hellos` takes a pcap/pcapng or a folder of ClientHello `.bin` files, and the default is five bundled clients. To build the image yourself: `docker build -t pq-delivery-gate .` (needs network once; running it never does). More options and how to capture your own traffic: [DETAILS.md](DETAILS.md).
 
-Apache-2.0, see [LICENSE](LICENSE).
+## Non-goals
+
+- It does not prove a config is secure, and it is not a general security scanner.
+- A completed handshake is not production safety. It checks the gateway's first reply only: not certificates, client authentication, QUIC or later hops.
+- "Not caught" can mean the client never had post-quantum protection to lose. Those rows show `never PQ`.
+
+Apache-2.0, see [LICENSE](LICENSE). To report a problem privately, see [SECURITY.md](SECURITY.md).
