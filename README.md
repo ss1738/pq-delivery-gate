@@ -36,6 +36,8 @@ chrome                   X25519MLKEM768     x25519             LOST PQ
 openssl-3.6              X25519MLKEM768     x25519             LOST PQ
 ```
 
+**Tested on 70 public configs from GitHub.** 28 start as a lone file in the offline image; the rest need includes, certificates, upstream names or modules that a single file doesn't have. On those 28, my hybrid-removing edit was caught every time a client had post-quantum protection to lose (24 of 24), and the other 4 had none to lose. Images with an older OpenSSL cannot offer hybrid at all (nginx 1.25 and 1.27 ship OpenSSL 3.0), and the gate shows that as "never PQ".
+
 Run it with no arguments to see the three bundled demos. Exit status is 1 when a client regresses, and the old and new packet captures for each regressed client land in `results/`.
 
 It catches silent origin-leg and config-pinning regressions (nginx default-server and HAProxy curve-list changes are tested here) where hybrid is offered at the edge but dropped with no error. Java `jdk.tls.namedGroups`, Go `CurvePreferences` and OpenSSL DEFAULT group pinning are the same class, but no bundled scenario covers them yet.
