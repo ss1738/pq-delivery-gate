@@ -28,6 +28,14 @@ In GitHub Actions:
     hellos: traffic.pcap   # optional
 ```
 
+**Example on a public config (induced change).** I took `docker/proxy/haproxy/haproxy.cfg` from EOSIO/patroneos and added one line, `ssl-default-bind-curves X25519:P-256:P-384`, after its `ssl-default-bind-ciphers` line. The edit is mine. Nothing was found wrong in that repo.
+
+```
+client                   old                new                verdict
+chrome                   X25519MLKEM768     x25519             LOST PQ
+openssl-3.6              X25519MLKEM768     x25519             LOST PQ
+```
+
 Run it with no arguments to see the three bundled demos. Exit status is 1 when a client regresses, and the old and new packet captures for each regressed client land in `results/`.
 
 It catches silent origin-leg and config-pinning regressions (nginx default-server and HAProxy curve-list changes are tested here) where hybrid is offered at the edge but dropped with no error. Java `jdk.tls.namedGroups`, Go `CurvePreferences` and OpenSSL DEFAULT group pinning are the same class, but no bundled scenario covers them yet.
