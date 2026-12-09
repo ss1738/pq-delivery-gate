@@ -1,0 +1,37 @@
+# pq-delivery-gate
+
+Run before a gateway config change ships: it replays real client hellos against the old and new nginx or HAProxy config and fails if any client loses post-quantum key exchange or gets cut off, with no network access needed.
+
+```
+client                   old                new                verdict
+chrome                   X25519MLKEM768     x25519             LOST PQ
+debian12-openssl-3.0     x25519             x25519             never PQ
+macos-curl               x25519             x25519             never PQ
+node-22                  x25519             x25519             never PQ
+openssl-3.6              X25519MLKEM768     x25519             LOST PQ
+```
+
+That is the bundled demo: a new nginx default server block silently moves Chrome from X25519MLKEM768 to x25519. The config passes `nginx -t`.
+
+```
+docker run --rm --network=none -v "$PWD:/work" ghcr.io/ss1738/pq-delivery-gate old.nginx.conf new.nginx.conf
+```
+
+In GitHub Actions:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: ss1738/pq-delivery-gate@main
+  with:
+    old-config: infra/old.nginx.conf
+    new-config: infra/new.nginx.conf
+    hellos: traffic.pcap   # optional
+```
+
+Run it with no arguments to see the three bundled demos. Exit status is 1 when a client regresses, and the old and new packet captures for each regressed client land in `results/`.
+
+It catches silent origin-leg and config-pinning regressions (nginx default-server and HAProxy curve-list changes are tested here) where hybrid is offered at the edge but dropped with no error. Java `jdk.tls.namedGroups`, Go `CurvePreferences` and OpenSSL DEFAULT group pinning are the same class, but no bundled scenario covers them yet.
+
+Configs must be named `*.nginx.conf` or `*.haproxy.cfg`. `--hellos` takes a pcap/pcapng or a folder of ClientHello `.bin` files, and the default is five bundled clients. To build the image yourself: `docker build -t pq-delivery-gate .` (needs network once; running it never does). More options and how to capture your own traffic: [DETAILS.md](DETAILS.md).
+
+Apache-2.0, see [LICENSE](LICENSE).

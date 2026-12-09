@@ -1,0 +1,27 @@
+name: PQ delivery gate
+description: Fail the job if a gateway config change removes post-quantum key exchange from a client or cuts it off. Runs offline.
+inputs:
+  old-config:
+    description: Current config, relative to the workspace. Must end in .nginx.conf or .haproxy.cfg.
+    required: true
+  new-config:
+    description: Proposed config, relative to the workspace. Same suffix as old-config.
+    required: true
+  hellos:
+    description: Optional pcap/pcapng file or folder of ClientHellos, relative to the workspace. Defaults to the bundled clients.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OLD: ${{ inputs.old-config }}
+        NEW: ${{ inputs.new-config }}
+        HELLOS: ${{ inputs.hellos }}
+      run: |
+        docker pull -q ghcr.io/ss1738/pq-delivery-gate:latest
+        args=("$OLD" "$NEW")
+        if [ -n "$HELLOS" ]; then args+=(--hellos "$HELLOS"); fi
+        docker run --rm --network=none -v "$GITHUB_WORKSPACE:/work" \
+          ghcr.io/ss1738/pq-delivery-gate:latest "${args[@]}"
