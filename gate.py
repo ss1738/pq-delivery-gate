@@ -134,7 +134,10 @@ def probe_local(gateway, mounts, port, config, hellos, out):
         raise SystemExit(f"{config} is rejected by the gateway:\n{checked.stdout}{checked.stderr}")
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    server = subprocess.Popen(gateway["run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    command = gateway["run"]
+    if command[0] == "nginx" and re.search(r"^\s*daemon\s", uncommented(config), re.M):
+        command = ["nginx"]  # the config already sets daemon; passing it again is an error
+    server = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True)
     try:
         done = subprocess.run(

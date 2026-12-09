@@ -6,7 +6,9 @@ COPY --from=haproxy /usr/local/sbin/haproxy /usr/local/sbin/haproxy
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 tcpdump liblua5.4-0 \
  && rm -rf /var/lib/apt/lists/* \
- && mkdir -p /usr/local/etc/haproxy /var/lib/haproxy
+ && mkdir -p /usr/local/etc/haproxy /var/lib/haproxy \
+ && groupadd --system --gid 99 haproxy \
+ && useradd --system --uid 99 --gid haproxy --no-create-home haproxy
 COPY gate.py pcap.py tls.py replay.py /app/
 COPY clients /app/clients
 COPY scenarios /app/scenarios
